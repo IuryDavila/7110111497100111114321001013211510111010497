@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D’Axcel · Gerador de chaves (PRIVADO)</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#0d0d0f;--card:#17171a;--line:rgba(236,230,216,.14);--ivory:#ece6d8;--mute:#8d8d94;--gold:#b89b5e;--ok:#4f9d73;--bad:#c0615a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ivory);font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;padding:20px;max-width:560px;margin:0 auto}
+h1{font-family:Georgia,serif;font-weight:400;font-size:24px;letter-spacing:.12em;color:var(--gold);margin:8px 0 4px}
+p.s{color:var(--mute);font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);padding:18px;margin-bottom:16px}
+label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px}
+input,select{width:100%;padding:13px;background:#0d0d0f;border:1px solid var(--line);color:var(--ivory);font-size:16px;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button{width:100%;padding:15px;margin-top:16px;background:var(--gold);border:0;color:#16130c;font-weight:700;letter-spacing:.18em;font-size:13px;text-transform:uppercase}
+button.g{background:transparent;color:var(--ivory);border:1px solid var(--line)}
+.out{font-family:Consolas,monospace;font-size:22px;word-break:break-all;color:#e8d8a8;background:#0d0d0f;border:1px dashed var(--gold);padding:16px;margin-top:14px;text-align:center}
+.msg{font-size:13px;margin-top:10px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.hist div{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.hist b{color:var(--ivory);font-weight:400}
+.hide{display:none}
+</style>
+</head>
+<body>
+<h1>D’AXCEL · CHAVES</h1>
+<p class="s">Uso PRIVADO. Não publique este arquivo. Guarde no celular (Arquivos ou Google Drive) e abra pelo navegador.</p>
+
+<div class="card">
+  <label>Segredo (o mesmo do MOD_LICENCA)</label>
+  <input id="seg" type="password" placeholder="Digite uma vez; fica salvo neste aparelho" autocomplete="off">
+  <p class="msg" id="segmsg" style="color:var(--mute)">O segredo NÃO está dentro deste arquivo. Fica só na memória do seu navegador.</p>
+</div>
+
+<div class="card">
+  <label>O que gerar</label>
+  <select id="tipo">
+    <option value="a">Chave de ATIVAÇÃO (cliente novo)</option>
+    <option value="t">Chave de TROCA (computador novo)</option>
+  </select>
+  <label>Cliente (só para o seu histórico)</label>
+  <input id="cli" placeholder="Nome do estabelecimento">
+  <label>ID da instalação (8 dígitos)</label>
+  <input id="idi" inputmode="numeric" maxlength="8" placeholder="Ex.: 48213907">
+  <div id="boxn"><label>Nº de computadores (1 a 20)</label><input id="n" inputmode="numeric" value="3"></div>
+  <div id="boxc" class="hide"><label>Código do computador NOVO</label><input id="cod" inputmode="numeric" placeholder="Ex.: 97186925100710"></div>
+  <button id="gerar">Gerar chave</button>
+  <div id="saida" class="hide">
+    <div class="out" id="chave"></div>
+    <button class="g" id="copiar">Copiar</button>
+    <a id="zap" target="_blank" rel="noopener"><button class="g" type="button">Enviar por WhatsApp</button></a>
+  </div>
+  <p class="msg" id="msg"></p>
+</div>
+
+<div class="card hist"><label style="margin-top:0">Histórico (neste aparelho)</label><div id="hist"></div>
+  <button class="g" id="limpar">Limpar histórico</button></div>
+
+<script>
+/* Mesma conta do VBA (MOD_LICENCA.HashTexto). */
+function pad(n,l){n=String(n);while(n.length<l)n='0'+n;return n;}
+function H(s){var h1=0,h2=0,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);h1=(h1*131+c)%999999937;h2=(h2*257+c)%1000000007;}
+  return pad(h1,9)+pad(h2,10).slice(-5);}
+function chaveAtiv(id,n,seg){return H(id+'|'+n+'|'+seg)+'-'+n;}
+function chaveTroca(id,cod,seg){return H(id+'|'+cod+'|TROCA|'+seg);}
+
+var $=function(i){return document.getElementById(i);};
+$('seg').value=localStorage.getItem('dax_seg')||'';
+$('seg').addEventListener('input',function(){localStorage.setItem('dax_seg',this.value);});
+$('tipo').addEventListener('change',function(){var t=this.value==='t';$('boxn').classList.toggle('hide',t);$('boxc').classList.toggle('hide',!t);});
+
+function msg(t,ok){$('msg').textContent=t;$('msg').className='msg '+(ok?'ok':'bad');}
+function hist(){var h=JSON.parse(localStorage.getItem('dax_h')||'[]');
+  $('hist').innerHTML=h.length?h.map(function(x){return '<div><b>'+x.cli+'</b> · '+x.tipo+' · ID '+x.id+'<br>'+x.chave+' · '+x.data+'</div>';}).join(''):'<div>Vazio.</div>';}
+hist();
+
+$('gerar').onclick=function(){
+  var seg=$('seg').value, id=$('idi').value.trim(), t=$('tipo').value, chave, ds;
+  if(!seg){msg('Digite o segredo.',0);return;}
+  if(/[^\x20-\x7E]/.test(seg)){msg('Use só letras sem acento, números e símbolos comuns no segredo (o Excel lê diferente).',0);return;}
+  if(!/^\d{8}$/.test(id)){msg('O ID da instalação tem 8 dígitos.',0);return;}
+  if(t==='a'){var n=parseInt($('n').value,10);
+    if(!(n>=1&&n<=20)){msg('Nº de computadores entre 1 e 20.',0);return;}
+    chave=chaveAtiv(id,n,seg);ds='Ativação ('+n+' PC)';
+  }else{var cod=$('cod').value.trim();
+    if(!/^\d{14}$/.test(cod)){msg('O código do computador tem 14 dígitos.',0);return;}
+    chave=chaveTroca(id,cod,seg);ds='Troca';}
+  $('chave').textContent=chave;$('saida').classList.remove('hide');
+  var texto='D’Axcel: sua chave de '+(t==='a'?'ativação':'troca')+' é: '+chave;
+  $('zap').href='https://wa.me/?text='+encodeURIComponent(texto);
+  msg('Chave gerada.',1);
+  var h=JSON.parse(localStorage.getItem('dax_h')||'[]');
+  h.unshift({cli:$('cli').value||'(sem nome)',tipo:ds,id:id,chave:chave,data:new Date().toLocaleDateString('pt-BR')});
+  localStorage.setItem('dax_h',JSON.stringify(h.slice(0,60)));hist();
+};
+$('copiar').onclick=function(){var t=$('chave').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){msg('Copiada.',1);},function(){msg('Selecione e copie manualmente.',0);});};
+$('limpar').onclick=function(){if(confirm('Apagar o histórico deste aparelho?')){localStorage.removeItem('dax_h');hist();}};
+</script>
+</body>
+</html>
